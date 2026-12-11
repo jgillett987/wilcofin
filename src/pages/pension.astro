@@ -315,7 +315,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
         </details>
         <details>
           <summary>Roth conversions</summary>
-          <p>A Roth conversion moves money from a traditional account to a Roth account, and the amount converted is taxed that year. Lower-income years, such as the time between retiring and required withdrawals, sometimes provide an opportunity for Roth conversions that can lower lifetime taxes and result in higher lifetime after-tax income.</p>
+          <p>A Roth conversion moves money from a traditional account to a Roth account, and the amount converted is taxed that year. Lower-income years, such as the time between retiring and required withdrawals, may sometimes be an opportunity for Roth conversions that could lower lifetime taxes and increase lifetime after-tax income, depending on your situation.</p>
         </details>
         <details>
           <summary>Giving from your IRA (QCDs)</summary>
@@ -331,7 +331,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
         </details>
         <details>
           <summary>Withdrawal order and taxes</summary>
-          <p>The order in which you draw from your accounts (taxable, traditional and Roth) is likely to significantly impact your lifetime taxes and Medicare premiums. Because each type of account is taxed differently, the order in which you draw from them is worth thinking through.</p>
+          <p>The order in which you draw from your accounts (taxable, traditional and Roth) can affect your lifetime taxes and, for some people, Medicare premiums. Because each type of account is taxed differently, the order in which you draw from them is worth thinking through.</p>
         </details>
         <details>
           <summary>Health coverage before 65</summary>
@@ -448,7 +448,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
     E: { title: 'Roth vs. traditional contributions',
          text: 'Traditional contributions may lower your taxable income now, while Roth contributions are made with after-tax dollars. Which fits better can depend on your income today and what you expect later.' },
     F: { title: 'Roth conversions in lower-income years',
-         text: 'A Roth conversion moves money from a traditional account to a Roth account, and the amount converted is taxed that year. Lower-income years, such as the time between retiring and required withdrawals, sometimes provide an opportunity for Roth conversions that can lower lifetime taxes and result in higher lifetime after-tax income.' },
+         text: 'A Roth conversion moves money from a traditional account to a Roth account, and the amount converted is taxed that year. Lower-income years, such as the time between retiring and required withdrawals, may sometimes be an opportunity for Roth conversions that could lower lifetime taxes and increase lifetime after-tax income, depending on your situation.' },
     G: { title: 'Required minimum distributions',
          text: 'Required minimum distributions from traditional retirement accounts start at age 73, or 75 for people born in 1960 or later. The withdrawals are taxed as income. They are frequently an important consideration in retirement planning.' },
     H: { title: 'Giving from your IRA (qualified charitable distributions)',
@@ -458,7 +458,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
     J: { title: 'Health coverage before Medicare at 65',
          text: 'Medicare generally begins at 65. If you stop working earlier, you will need another source of health coverage until then.' },
     K: { title: 'Withdrawal order and taxes',
-         text: 'The order in which you draw from your accounts (taxable, traditional and Roth) is likely to significantly impact your lifetime taxes and Medicare premiums. Because each type of account is taxed differently, the order in which you draw from them is worth thinking through.' }
+         text: 'The order in which you draw from your accounts (taxable, traditional and Roth) can affect your lifetime taxes and, for some people, Medicare premiums. Because each type of account is taxed differently, the order in which you draw from them is worth thinking through.' }
   };
 
   // Display priority. K (always shown) is placed last. At most five others are shown.
@@ -692,7 +692,8 @@ import SpeedInsights from '@vercel/speed-insights/astro';
       headers: { Accept: 'application/json' }
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok || data.ok !== true) throw new Error('send failed');
+        // ok:true with spam:true means the server accepted but did not send the email.
+        if (!res.ok || data.ok !== true || data.spam === true) throw new Error('send failed');
         trackSubmitted();
         form.hidden = true;
         thanks.hidden = false;
