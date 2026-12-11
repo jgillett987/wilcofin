@@ -369,7 +369,7 @@ async function handlePensionSubmission(args: {
     const resend = new Resend(args.apiKey);
     const result = await resend.emails.send({
       from: 'Wilco Contact Form <contact@wilcofin.com>',
-      to: ['info@wilcofin.com'],
+      to: CONTACT_RECIPIENTS,
       ...(email ? { replyTo: email } : {}),
       subject,
       text: textBody,
