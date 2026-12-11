@@ -15,7 +15,8 @@ export default defineConfig({
       filter: (page) =>
         !page.includes('/admin') &&
         !page.includes('/api') &&
-        !page.includes('/articles/tag/'),
+        !page.includes('/articles/tag/') &&
+        !page.includes('/pension'),
     }),
   ],
   // Every page stays static at build time; individual endpoints can opt
