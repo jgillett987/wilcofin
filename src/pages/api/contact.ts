@@ -289,7 +289,7 @@ async function handlePensionSubmission(args: {
     'Checkup answers:',
     checkupText,
     '',
-    formatLeadSourceText(leadSource),
+    formatLeadSourceText(args.leadSource),
     '',
     '---',
     'Sent from the pension landing page at https://www.wilcofin.com/pension',
@@ -310,7 +310,7 @@ async function handlePensionSubmission(args: {
       <div style="border-left:3px solid #c9a96a;padding:4px 14px;background:#f7f9fc;white-space:pre-wrap;line-height:1.55;">${esc(noteText)}</div>
       <p style="margin:16px 0 6px;color:#5a6582;font-size:14px;">Checkup answers</p>
       <div style="border-left:3px solid #c9a96a;padding:4px 14px;background:#f7f9fc;white-space:pre-wrap;line-height:1.55;">${esc(checkupText)}</div>
-      ${formatLeadSourceHtml(leadSource)}
+      ${formatLeadSourceHtml(args.leadSource)}
       <p style="color:#5a6582;font-size:12px;margin-top:24px;">Sent from the pension landing page at <a href="https://www.wilcofin.com/pension" style="color:#011342;">wilcofin.com/pension</a>.</p>
     </div>
   `;
