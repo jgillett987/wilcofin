@@ -307,20 +307,21 @@ async function handlePensionSubmission(args: {
     return json({ ok: true, spam: true });
   }
 
-  // Lead source: passed in by the caller through args? Parsed separately below.
   const checkupText = checkup || 'Checkup not completed';
   const noteText = note || '(none)';
 
   const subject = followup
     ? `New pension checkup follow-up — ${name || email || phone}`
     : `New pension page request — ${name}`;
+  const sourceValue = followup ? 'checkup_followup' : 'review_form';
   const formLabel = followup
     ? 'Pension landing page (/pension), checkup follow-up step'
-    : 'Pension landing page (/pension)';
+    : 'Pension landing page (/pension), review form';
   const heading = followup ? 'New pension checkup follow-up' : 'New pension page request';
   const nameText = name || '(not provided)';
   const textBody = [
     `Form:    ${formLabel}`,
+    `Source:  ${sourceValue}`,
     `Name:    ${nameText}`,
     email ? `Email:   ${email}` : null,
     phone ? `Phone:   ${phone}` : null,
@@ -341,6 +342,7 @@ async function handlePensionSubmission(args: {
     <div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1a2238;max-width:620px;">
       <h2 style="font-family:Georgia,serif;color:#011342;margin:0 0 4px;">${heading}</h2>
       <p style="margin:0 0 16px;color:#5a6582;font-size:14px;">Form: ${esc(formLabel)}</p>
+      <p style="margin:0 0 16px;color:#5a6582;font-size:14px;">Source: ${esc(sourceValue)}</p>
       <table style="border-collapse:collapse;width:100%;margin-bottom:20px;">
         <tr><td style="padding:6px 0;color:#5a6582;font-size:14px;width:90px;">Name</td><td style="padding:6px 0;font-weight:600;">${esc(nameText)}</td></tr>
         ${email ? `<tr><td style="padding:6px 0;color:#5a6582;font-size:14px;">Email</td><td style="padding:6px 0;"><a href="mailto:${esc(email)}" style="color:#011342;">${esc(email)}</a></td></tr>` : ''}

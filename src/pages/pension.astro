@@ -405,6 +405,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
       <div class="form-card">
         <form id="reviewForm" action="/api/contact" method="POST" novalidate>
           <input type="hidden" name="checkup_answers" id="checkupAnswers" value="">
+          <input type="hidden" name="source" value="review_form">
           <input type="hidden" name="form_source" value="pension">
           {/* Honeypot, same as the contact form: hidden from people and assistive tech. */}
           <div style="position:absolute; left:-9999px; top:-9999px; width:1px; height:1px; overflow:hidden;" aria-hidden="true">
