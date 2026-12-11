@@ -290,7 +290,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
       </div>
 
       <div id="cuFollow" class="cu-follow" hidden>
-        <h3 class="cu-q" id="cuFTitle" tabindex="-1">Would you like us to follow up?</h3>
+        <h3 class="cu-q" id="cuFTitle" tabindex="-1">Would you like us to follow up? <span style="font-weight:400;opacity:.75">(optional)</span></h3>
         <form id="cuFollowForm" action="/api/contact" method="POST" novalidate>
           <p class="form-error" id="cuFollowError" role="alert" hidden></p>
           <div class="field">
@@ -321,7 +321,6 @@ import SpeedInsights from '@vercel/speed-insights/astro';
           <input type="hidden" name="landing_path" value="" />
           <input type="hidden" name="referrer" value="" />
           <input type="hidden" name="first_touch" value="" />
-          <p class="cu-follow-note">If you share your contact info, your checkup answers are sent along with it.</p>
           <div class="cu-follow-actions">
             <button type="submit" class="btn" id="cuSeeResults">See my results</button>
             <button type="button" class="btn" id="cuNoContact">I prefer not to be contacted, show me the results</button>
@@ -595,7 +594,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
       chipsEl.appendChild(b);
     });
     backBtn.style.visibility = step === 0 ? 'hidden' : 'visible';
-    nextBtn.textContent = step === QUESTIONS.length - 1 ? 'See topics' : 'Next';
+    nextBtn.textContent = step === QUESTIONS.length - 1 ? 'Next' : 'Next';
     nextBtn.disabled = !isAnswered(q);
   }
 
