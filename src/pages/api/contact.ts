@@ -1,6 +1,6 @@
 // Contact-form endpoint. Runs as a Vercel serverless function.
 // Receives POSTed form data, validates lightly, and sends an email
-// notification to info@wilcofin.com via Resend.
+// notification to info@wilcofin.com and jgillett@wilcofin.com via Resend.
 //
 // The Astro prerender flag is set to false so this file is NOT included
 // in the static build — it's deployed as a dynamic endpoint.
@@ -9,6 +9,11 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { Resend } from 'resend';
 import { formatLeadSourceHtml, formatLeadSourceText, parseLeadSource } from '../../lib/lead-source';
+
+// Where contact-form notifications go. Both addresses on purpose: info@ is
+// the public inbox, jgillett@ is Jon's own mailbox, so a lead is not missed
+// if info@ is a mailbox/alias that nobody is watching. Edit here to change.
+const CONTACT_RECIPIENTS = ['info@wilcofin.com', 'jgillett@wilcofin.com'];
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -193,7 +198,7 @@ export const POST: APIRoute = async ({ request }) => {
       // inbox-side address. Reply-to is set to the prospect's email so
       // hitting Reply goes straight to them.
       from: 'Wilco Contact Form <contact@wilcofin.com>',
-      to: ['info@wilcofin.com'],
+      to: CONTACT_RECIPIENTS,
       replyTo: email,
       subject,
       text: textBody,
