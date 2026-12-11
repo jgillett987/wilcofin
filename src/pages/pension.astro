@@ -234,7 +234,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
   .cu-follow input{background:#fff;color:var(--ink)}
   .cu-follow input[aria-invalid="true"]{border-color:#ffb4b4}
   .cu-follow-note{margin:2px 0 16px;color:#cfd6e6;font-size:16px;line-height:1.45}
-  .cu-follow-actions{display:grid;grid-template-columns:1fr;gap:12px}
+  .cu-follow-actions{display:grid;grid-template-columns:1fr;grid-auto-rows:1fr;gap:12px}
   .cu-follow-actions .btn{width:100%;padding-left:14px;padding-right:14px;box-shadow:none}
   .cu-follow .form-error{color:#ffc9c9;margin:0 0 12px}
   .cu-received{margin:0 0 14px;color:var(--gold-light);font-size:18px;font-weight:600}
@@ -404,7 +404,6 @@ import SpeedInsights from '@vercel/speed-insights/astro';
 
       <div class="form-card">
         <form id="reviewForm" action="/api/contact" method="POST" novalidate>
-          <input type="hidden" name="checkup_answers" id="checkupAnswers" value="">
           <input type="hidden" name="source" value="review_form">
           <input type="hidden" name="form_source" value="pension">
           {/* Honeypot, same as the contact form: hidden from people and assistive tech. */}
@@ -723,7 +722,8 @@ import SpeedInsights from '@vercel/speed-insights/astro';
       return;
     }
     followErr.hidden = true;
-    if (!name && !email && !phone) { finishFollow(false); return; }
+    // v7 (Compliance): a name alone, with no email and no phone, is treated like an empty submit.
+    if (!email && !phone) { finishFollow(false); return; }
     var answersText = buildCheckupAnswers();
     $('cuFollowAnswers').value = answersText;
     if (followSending) return;
@@ -763,7 +763,6 @@ import SpeedInsights from '@vercel/speed-insights/astro';
       alsoEl.hidden = true;
       alsoEl.textContent = '';
     }
-    $('checkupAnswers').value = buildCheckupAnswers();
     quiz.hidden = true;
     follow.hidden = true;
     result.hidden = false;

@@ -267,7 +267,9 @@ async function handlePensionSubmission(args: {
   const name = args.name.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
   const ep = args.emailOrPhone.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
   const note = cleanText(args.note, 4000);
-  const checkup = cleanText(args.checkupAnswers, 6000);
+  // Compliance: the review form no longer carries checkup answers. Only the
+  // checkup follow-up step may send them; anything else is dropped.
+  const checkup = args.followup === true ? cleanText(args.checkupAnswers, 6000) : '';
 
   const followup = args.followup === true;
   let email = '';
@@ -275,8 +277,8 @@ async function handlePensionSubmission(args: {
 
   if (followup) {
     // Optional contact step after the checkup: name, email and phone are all
-    // optional, but at least one must be present (the page sends nothing when
-    // all three are blank).
+    // optional, but an email or a phone is required (the page sends nothing when
+    // both are blank).
     if (name.length > 200) return json({ ok: false, error: 'Name is too long.' }, 400);
     email = (args.followEmail ?? '').replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
     phone = (args.followPhone ?? '').replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
@@ -284,8 +286,9 @@ async function handlePensionSubmission(args: {
       return json({ ok: false, error: 'Please check the email you entered.' }, 400);
     if (phone && (phone.length > 40 || /[a-z@]/i.test(phone) || phone.replace(/\D/g, '').length < 7))
       return json({ ok: false, error: 'Please check the phone number you entered.' }, 400);
-    if (!name && !email && !phone)
-      return json({ ok: false, error: 'Please provide a name, email or phone number.' }, 400);
+    // Compliance: a follow-up needs an email or a phone; a name alone is not enough.
+    if (!email && !phone)
+      return json({ ok: false, error: 'Please provide an email or phone number.' }, 400);
   } else {
     if (!name || name.length > 200) return json({ ok: false, error: 'Please provide your name.' }, 400);
     if (!ep || ep.length > 200)
