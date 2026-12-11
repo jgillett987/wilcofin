@@ -103,6 +103,13 @@ export const POST: APIRoute = async ({ request }) => {
   let message = '';
   let trap = ''; // simple spam check
   let leadSource = parseLeadSource(undefined);
+  // Pension landing page (/pension) posts to this same endpoint with
+  // form_source=pension, a combined "email or phone" field, an optional
+  // note, and the hidden checkup_answers field.
+  let formSource = '';
+  let emailOrPhone = '';
+  let note = '';
+  let checkupAnswers = '';
 
   const contentType = request.headers.get('content-type') || '';
   try {
@@ -114,6 +121,10 @@ export const POST: APIRoute = async ({ request }) => {
       message = String(body.message ?? '');
       trap = String(body.website ?? '');
       leadSource = parseLeadSource(body);
+      formSource = String(body.form_source ?? '');
+      emailOrPhone = String(body.emailOrPhone ?? '');
+      note = String(body.note ?? '');
+      checkupAnswers = String(body.checkup_answers ?? '');
     } else {
       const form = await request.formData();
       name = String(form.get('name') ?? '');
@@ -122,6 +133,10 @@ export const POST: APIRoute = async ({ request }) => {
       message = String(form.get('message') ?? '');
       trap = String(form.get('website') ?? '');
       leadSource = parseLeadSource(form);
+      formSource = String(form.get('form_source') ?? '');
+      emailOrPhone = String(form.get('emailOrPhone') ?? '');
+      note = String(form.get('note') ?? '');
+      checkupAnswers = String(form.get('checkup_answers') ?? '');
     }
   } catch (err) {
     return json({ ok: false, error: 'Could not read submission.' }, 400);
@@ -129,6 +144,10 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Honeypot — hidden field only bots tend to fill. Respond OK but drop.
   if (trap.trim() !== '') return json({ ok: true, spam: true });
+
+  if (formSource.trim() === 'pension') {
+    return handlePensionSubmission({ apiKey, name, emailOrPhone, note, checkupAnswers, leadSource });
+  }
 
   // Minimal validation
   name = name.trim();
@@ -209,3 +228,111 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, error: 'Message could not be delivered. Please try again.' }, 502);
   }
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Strip control characters (keeping newlines and tabs) and cap length.
+const cleanText = (s: string, max: number) =>
+  s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\u2029]/g, '').trim().slice(0, max);
+
+/**
+ * Pension landing page submission. Same provider (Resend), env var
+ * (RESEND_API_KEY), sender and recipient (info@) as the contact form.
+ * The visitor gives either an email or a phone number.
+ */
+async function handlePensionSubmission(args: {
+  apiKey: string;
+  name: string;
+  emailOrPhone: string;
+  note: string;
+  checkupAnswers: string;
+  leadSource: ReturnType<typeof parseLeadSource>;
+}): Promise<Response> {
+  const name = args.name.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
+  const ep = args.emailOrPhone.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
+  const note = cleanText(args.note, 4000);
+  const checkup = cleanText(args.checkupAnswers, 6000);
+
+  if (!name || name.length > 200) return json({ ok: false, error: 'Please provide your name.' }, 400);
+  if (!ep || ep.length > 200)
+    return json({ ok: false, error: 'Please provide a valid email or phone number.' }, 400);
+
+  const isEmail = EMAIL_RE.test(ep);
+  const isPhone = !/[a-z@]/i.test(ep) && ep.replace(/\D/g, '').length >= 7;
+  if (!isEmail && !isPhone)
+    return json({ ok: false, error: 'Please provide a valid email or phone number.' }, 400);
+
+  const email = isEmail ? ep : '';
+  const phone = isEmail ? '' : ep;
+
+  // Same heuristic spam filter as the contact form, applied to the note.
+  const spamReason = looksLikeSpam({ name, email, message: note, phone });
+  if (spamReason) {
+    console.warn('[contact:pension] dropped as spam:', spamReason, '| msg snippet:', note.slice(0, 80));
+    return json({ ok: true, spam: true });
+  }
+
+  // Lead source: passed in by the caller through args? Parsed separately below.
+  const checkupText = checkup || 'Checkup not completed';
+  const noteText = note || '(none)';
+
+  const subject = `New pension page request — ${name}`;
+  const textBody = [
+    'Form:    Pension landing page (/pension)',
+    `Name:    ${name}`,
+    email ? `Email:   ${email}` : null,
+    phone ? `Phone:   ${phone}` : null,
+    '',
+    'Questions / note:',
+    noteText,
+    '',
+    'Checkup answers:',
+    checkupText,
+    '',
+    formatLeadSourceText(leadSource),
+    '',
+    '---',
+    'Sent from the pension landing page at https://www.wilcofin.com/pension',
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+
+  const htmlBody = `
+    <div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1a2238;max-width:620px;">
+      <h2 style="font-family:Georgia,serif;color:#011342;margin:0 0 4px;">New pension page request</h2>
+      <p style="margin:0 0 16px;color:#5a6582;font-size:14px;">Form: Pension landing page (/pension)</p>
+      <table style="border-collapse:collapse;width:100%;margin-bottom:20px;">
+        <tr><td style="padding:6px 0;color:#5a6582;font-size:14px;width:90px;">Name</td><td style="padding:6px 0;font-weight:600;">${esc(name)}</td></tr>
+        ${email ? `<tr><td style="padding:6px 0;color:#5a6582;font-size:14px;">Email</td><td style="padding:6px 0;"><a href="mailto:${esc(email)}" style="color:#011342;">${esc(email)}</a></td></tr>` : ''}
+        ${phone ? `<tr><td style="padding:6px 0;color:#5a6582;font-size:14px;">Phone</td><td style="padding:6px 0;"><a href="tel:${esc(phone)}" style="color:#011342;">${esc(phone)}</a></td></tr>` : ''}
+      </table>
+      <p style="margin:0 0 6px;color:#5a6582;font-size:14px;">Questions / note</p>
+      <div style="border-left:3px solid #c9a96a;padding:4px 14px;background:#f7f9fc;white-space:pre-wrap;line-height:1.55;">${esc(noteText)}</div>
+      <p style="margin:16px 0 6px;color:#5a6582;font-size:14px;">Checkup answers</p>
+      <div style="border-left:3px solid #c9a96a;padding:4px 14px;background:#f7f9fc;white-space:pre-wrap;line-height:1.55;">${esc(checkupText)}</div>
+      ${formatLeadSourceHtml(leadSource)}
+      <p style="color:#5a6582;font-size:12px;margin-top:24px;">Sent from the pension landing page at <a href="https://www.wilcofin.com/pension" style="color:#011342;">wilcofin.com/pension</a>.</p>
+    </div>
+  `;
+
+  try {
+    const resend = new Resend(args.apiKey);
+    const result = await resend.emails.send({
+      from: 'Wilco Contact Form <contact@wilcofin.com>',
+      to: ['info@wilcofin.com'],
+      ...(email ? { replyTo: email } : {}),
+      subject,
+      text: textBody,
+      html: htmlBody,
+    });
+    if ((result as any).error) {
+      console.error('[contact:pension] Resend error', (result as any).error);
+      return json({ ok: false, error: 'Your request could not be delivered. Please try again.' }, 502);
+    }
+    return json({ ok: true });
+  } catch (err) {
+    console.error('[contact:pension] Unexpected failure', err);
+    return json({ ok: false, error: 'Your request could not be delivered. Please try again.' }, 502);
+  }
+}
+
